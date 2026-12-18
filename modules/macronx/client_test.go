@@ -3,6 +3,7 @@ package macronx
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -73,5 +74,25 @@ func TestFetchInboxCounts_InvalidJSON(t *testing.T) {
 	client := NewClient(server.URL, "test-token")
 	if _, err := client.FetchInboxCounts(); err == nil {
 		t.Error("expected error on invalid JSON")
+	}
+}
+
+func BenchmarkFetchInboxCounts(b *testing.B) {
+	item := `{"id":1,"name":"Inbox Item","source":"email","summary":"Long summary text that would otherwise be allocated as a string on every poll","processed":true,"archived":false}`
+	payload := []byte("[" + strings.Repeat(item+",", 999) + item + "]")
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(payload)
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL, "test-token")
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := client.FetchInboxCounts(); err != nil {
+			b.Fatal(err)
+		}
 	}
 }

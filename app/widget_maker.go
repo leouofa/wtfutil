@@ -15,6 +15,7 @@ import (
 	"github.com/wtfutil/wtf/modules/buildkite"
 	"github.com/wtfutil/wtf/modules/circleci"
 	"github.com/wtfutil/wtf/modules/clocks"
+	"github.com/wtfutil/wtf/modules/doer"
 	"github.com/wtfutil/wtf/modules/cmdrunner"
 	"github.com/wtfutil/wtf/modules/cryptocurrency/bittrex"
 	"github.com/wtfutil/wtf/modules/cryptocurrency/blockfolio"
@@ -49,6 +50,7 @@ import (
 	"github.com/wtfutil/wtf/modules/logger"
 	"github.com/wtfutil/wtf/modules/lunarphase"
 	"github.com/wtfutil/wtf/modules/macronx"
+	"github.com/wtfutil/wtf/modules/noteking"
 	"github.com/wtfutil/wtf/modules/mercurial"
 	"github.com/wtfutil/wtf/modules/nbascore"
 	"github.com/wtfutil/wtf/modules/newrelic"
@@ -155,6 +157,9 @@ func MakeWidget(
 	case "clocks":
 		settings := clocks.NewSettingsFromYAML(moduleName, moduleConfig, config)
 		widget = clocks.NewWidget(tviewApp, redrawChan, settings)
+	case "doer":
+		settings := doer.NewSettingsFromYAML(moduleName, moduleConfig, config)
+		widget = doer.NewWtfWidget(tviewApp, redrawChan, settings)
 	case "cmdrunner":
 		settings := cmdrunner.NewSettingsFromYAML(moduleName, moduleConfig, config)
 		widget = cmdrunner.NewWidget(tviewApp, redrawChan, settings)
@@ -248,6 +253,9 @@ func MakeWidget(
 	case "macronx":
 		settings := macronx.NewSettingsFromYAML(moduleName, moduleConfig, config)
 		widget = macronx.NewWidget(tviewApp, redrawChan, pages, settings)
+	case "noteking":
+		settings := noteking.NewSettingsFromYAML(moduleName, moduleConfig, config)
+		widget = noteking.NewWidget(tviewApp, redrawChan, pages, settings)
 	case "mercurial":
 		settings := mercurial.NewSettingsFromYAML(moduleName, moduleConfig, config)
 		widget = mercurial.NewWidget(tviewApp, redrawChan, pages, settings)

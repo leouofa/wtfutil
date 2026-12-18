@@ -34,25 +34,22 @@ func NewWidget(tviewApp *tview.Application, redrawChan chan bool, pages *tview.P
 // Refresh fetches the latest inbox counts from the Macronx API and redraws the widget.
 func (widget *Widget) Refresh() {
 	counts, err := widget.client.FetchInboxCounts()
-	widget.counts = counts
-	widget.err = err
-
-	widget.display()
+	widget.display(counts, err)
 }
 
-func (widget *Widget) display() {
+func (widget *Widget) display(counts InboxCounts, err error) {
 	widget.Redraw(func() (string, string, bool) {
 		title := widget.CommonSettings().Title
 
-		if widget.err != nil {
-			return title, fmt.Sprintf("[red]Error: %v[white]", widget.err), false
+		if err != nil {
+			return title, fmt.Sprintf("[red]Error: %v[white]", err), false
 		}
 
 		content := fmt.Sprintf(
 			" [yellow]Unprocessed:[white] %d\n [green]Processed:[white]   %d\n [gray]Archived:[white]    %d",
-			widget.counts.Unprocessed,
-			widget.counts.Processed,
-			widget.counts.Archived,
+			counts.Unprocessed,
+			counts.Processed,
+			counts.Archived,
 		)
 
 		return title, content, false
@@ -63,7 +60,7 @@ func (widget *Widget) initializeKeyboardControls() {
 	widget.SetKeyboardChar("r", widget.Refresh, "Refresh widget")
 	widget.View.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Rune() == 'r' {
-			widget.Refresh()
+			go widget.Refresh()
 			return nil
 		}
 		return event

@@ -74,12 +74,25 @@ func (c *Client) FetchInboxCounts() (InboxCounts, error) {
 		return counts, fmt.Errorf("unexpected status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 
-	var items []InboxItem
-	if err := json.NewDecoder(resp.Body).Decode(&items); err != nil {
+	dec := json.NewDecoder(resp.Body)
+	tok, err := dec.Token()
+	if err != nil {
 		return counts, fmt.Errorf("decoding response: %w", err)
 	}
+	if delim, ok := tok.(json.Delim); !ok || delim != '[' {
+		return counts, fmt.Errorf("decoding response: expected JSON array")
+	}
 
-	for _, item := range items {
+	var item struct {
+		Processed bool `json:"processed"`
+		Archived  bool `json:"archived"`
+	}
+	for dec.More() {
+		item.Processed = false
+		item.Archived = false
+		if err := dec.Decode(&item); err != nil {
+			return counts, fmt.Errorf("decoding response: %w", err)
+		}
 		switch {
 		case item.Archived:
 			counts.Archived++
