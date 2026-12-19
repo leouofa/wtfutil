@@ -26,7 +26,7 @@ func FirewallStealthState() string {
 }
 
 func statusLabel(str string) string {
-	if strings.Contains(str, "enabled") {
+	if strings.Contains(str, "enabled") || strings.Contains(str, "is on") {
 		return "on"
 	}
 	return "off"
