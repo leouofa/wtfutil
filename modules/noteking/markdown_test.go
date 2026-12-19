@@ -30,3 +30,23 @@ func TestFormatMarkdown(t *testing.T) {
 		}
 	}
 }
+
+func BenchmarkFormatMarkdown(b *testing.B) {
+	input := strings.Repeat(strings.Join([]string{
+		"# Main Title",
+		"## Section",
+		"### Subsection",
+		"Plain paragraph line without any special formatting.",
+		"- [ ] Todo item with **bold** and `code`",
+		"- [x] Done item",
+		"- Bullet [bracket]",
+		"```go",
+		"func main() { fmt.Println(\"hello\") }",
+		"```",
+	}, "\n")+"\n", 10)
+
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		_ = FormatMarkdown(input)
+	}
+}

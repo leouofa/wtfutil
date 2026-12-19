@@ -29,8 +29,13 @@ func NewWidget(tviewApp *tview.Application, redrawChan chan bool, pages *tview.P
 	return &widget
 }
 
-// Refresh fetches the configured note from noteking and updates the widget display.
+// Refresh fetches data from noteking and updates the widget display.
 func (widget *Widget) Refresh() {
+	if widget.settings.Mode == "projects" {
+		widget.refreshProjects()
+		return
+	}
+
 	note, err := FetchNote(widget.settings.RemoteURL, widget.settings.NoteID)
 	if err != nil {
 		widget.Redraw(func() (string, string, bool) {
@@ -45,6 +50,34 @@ func (widget *Widget) Refresh() {
 	}
 
 	content := FormatMarkdown(note.Body)
+	widget.Redraw(func() (string, string, bool) {
+		return title, content, true
+	})
+}
+
+func (widget *Widget) refreshProjects() {
+	stats, err := FetchStats(widget.settings.RemoteURL)
+	if err != nil {
+		widget.Redraw(func() (string, string, bool) {
+			return widget.CommonSettings().Title, fmt.Sprintf("[red]Error:[-] %s", escapeTview(err.Error())), true
+		})
+		return
+	}
+
+	projects, err := FetchProjects(widget.settings.RemoteURL)
+	if err != nil {
+		widget.Redraw(func() (string, string, bool) {
+			return widget.CommonSettings().Title, fmt.Sprintf("[red]Error:[-] %s", escapeTview(err.Error())), true
+		})
+		return
+	}
+
+	title := widget.CommonSettings().Title
+	if title == "" {
+		title = "Projects"
+	}
+
+	content := FormatProjects(stats, projects)
 	widget.Redraw(func() (string, string, bool) {
 		return title, content, true
 	})

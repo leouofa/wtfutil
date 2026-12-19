@@ -18,74 +18,90 @@ func escapeTview(s string) string {
 // formatInline applies inline markdown formatting (bold, inline code) after escaping tview brackets.
 func formatInline(s string) string {
 	escaped := escapeTview(s)
-	escaped = inlineCodeRe.ReplaceAllString(escaped, "[yellow]$1[-]")
-	escaped = boldRe.ReplaceAllString(escaped, "[::b]$1[::-]")
+	if strings.ContainsRune(escaped, '`') {
+		escaped = inlineCodeRe.ReplaceAllString(escaped, "[yellow]$1[-]")
+	}
+	if strings.Contains(escaped, "**") {
+		escaped = boldRe.ReplaceAllString(escaped, "[::b]$1[::-]")
+	}
 	return escaped
 }
 
 // FormatMarkdown converts markdown text (including checkboxes, headings, bullets, bold, and inline code)
 // into tview-formatted text.
 func FormatMarkdown(body string) string {
-	lines := strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n")
-	out := make([]string, 0, len(lines))
+	var b strings.Builder
+	b.Grow(len(body) + 64)
 
 	inCodeBlock := false
-	for _, line := range lines {
+	first := true
+	rest := body
+	for {
+		var line string
+		idx := strings.IndexByte(rest, '\n')
+		if idx >= 0 {
+			line = rest[:idx]
+			rest = rest[idx+1:]
+		} else {
+			line = rest
+		}
+		if len(line) > 0 && line[len(line)-1] == '\r' {
+			line = line[:len(line)-1]
+		}
+
+		if !first {
+			b.WriteByte('\n')
+		}
+		first = false
+		b.WriteByte(' ')
+
 		trimmed := strings.TrimSpace(line)
 
 		if strings.HasPrefix(trimmed, "```") {
 			inCodeBlock = !inCodeBlock
-			if inCodeBlock {
-				out = append(out, "[gray]---[-]")
-			} else {
-				out = append(out, "[gray]---[-]")
+			b.WriteString("[gray]---[-]")
+		} else if inCodeBlock {
+			b.WriteString("[yellow]  ")
+			b.WriteString(escapeTview(line))
+			b.WriteString("[-]")
+		} else if strings.HasPrefix(trimmed, "### ") {
+			b.WriteString("[aqua::b]")
+			b.WriteString(escapeTview(strings.TrimPrefix(trimmed, "### ")))
+			b.WriteString("[-::-]")
+		} else if strings.HasPrefix(trimmed, "## ") {
+			b.WriteString("[cyan::b]")
+			b.WriteString(escapeTview(strings.TrimPrefix(trimmed, "## ")))
+			b.WriteString("[-::-]")
+		} else if strings.HasPrefix(trimmed, "# ") {
+			b.WriteString("[white::b]")
+			b.WriteString(escapeTview(strings.TrimPrefix(trimmed, "# ")))
+			b.WriteString("[-::-]")
+		} else {
+			// Checkboxes (preserve leading indentation)
+			indent := line[:len(line)-len(strings.TrimLeft(line, " \t"))]
+			switch {
+			case strings.HasPrefix(trimmed, "- [x] ") || strings.HasPrefix(trimmed, "- [X] ") ||
+				strings.HasPrefix(trimmed, "* [x] ") || strings.HasPrefix(trimmed, "* [X] "):
+				b.WriteString(indent)
+				b.WriteString("[green][✓][] ")
+				b.WriteString(formatInline(trimmed[6:]))
+			case strings.HasPrefix(trimmed, "- [ ] ") || strings.HasPrefix(trimmed, "* [ ] "):
+				b.WriteString(indent)
+				b.WriteString("[red][ ][] ")
+				b.WriteString(formatInline(trimmed[6:]))
+			case strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* "):
+				b.WriteString(indent)
+				b.WriteString("[white]•[-] ")
+				b.WriteString(formatInline(trimmed[2:]))
+			default:
+				b.WriteString(formatInline(line))
 			}
-			continue
 		}
 
-		if inCodeBlock {
-			out = append(out, "[yellow]  "+escapeTview(line)+"[-]")
-			continue
+		if idx < 0 {
+			break
 		}
-
-		// Headings
-		if strings.HasPrefix(trimmed, "### ") {
-			out = append(out, "[aqua::b]"+escapeTview(strings.TrimPrefix(trimmed, "### "))+"[-::-]")
-			continue
-		}
-		if strings.HasPrefix(trimmed, "## ") {
-			out = append(out, "[cyan::b]"+escapeTview(strings.TrimPrefix(trimmed, "## "))+"[-::-]")
-			continue
-		}
-		if strings.HasPrefix(trimmed, "# ") {
-			out = append(out, "[white::b]"+escapeTview(strings.TrimPrefix(trimmed, "# "))+"[-::-]")
-			continue
-		}
-
-		// Checkboxes (preserve leading indentation)
-		indent := line[:len(line)-len(strings.TrimLeft(line, " \t"))]
-		switch {
-		case strings.HasPrefix(trimmed, "- [x] ") || strings.HasPrefix(trimmed, "- [X] ") ||
-			strings.HasPrefix(trimmed, "* [x] ") || strings.HasPrefix(trimmed, "* [X] "):
-			text := trimmed[6:]
-			out = append(out, indent+"[green][✓][] "+formatInline(text))
-			continue
-		case strings.HasPrefix(trimmed, "- [ ] ") || strings.HasPrefix(trimmed, "* [ ] "):
-			text := trimmed[6:]
-			out = append(out, indent+"[red][ ][] "+formatInline(text))
-			continue
-		case strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* "):
-			text := trimmed[2:]
-			out = append(out, indent+"[white]•[-] "+formatInline(text))
-			continue
-		}
-
-		out = append(out, formatInline(line))
 	}
 
-	for i, l := range out {
-		out[i] = " " + l
-	}
-
-	return strings.Join(out, "\n")
+	return b.String()
 }

@@ -50,6 +50,7 @@ import (
 	"github.com/wtfutil/wtf/modules/logger"
 	"github.com/wtfutil/wtf/modules/lunarphase"
 	"github.com/wtfutil/wtf/modules/macronx"
+	"github.com/wtfutil/wtf/modules/ninjacrm"
 	"github.com/wtfutil/wtf/modules/noteking"
 	"github.com/wtfutil/wtf/modules/mercurial"
 	"github.com/wtfutil/wtf/modules/nbascore"
@@ -253,6 +254,9 @@ func MakeWidget(
 	case "macronx":
 		settings := macronx.NewSettingsFromYAML(moduleName, moduleConfig, config)
 		widget = macronx.NewWidget(tviewApp, redrawChan, pages, settings)
+	case "ninjacrm":
+		settings := ninjacrm.NewSettingsFromYAML(moduleName, moduleConfig, config)
+		widget = ninjacrm.NewWidget(tviewApp, redrawChan, pages, settings)
 	case "noteking":
 		settings := noteking.NewSettingsFromYAML(moduleName, moduleConfig, config)
 		widget = noteking.NewWidget(tviewApp, redrawChan, pages, settings)

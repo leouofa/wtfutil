@@ -11,6 +11,7 @@ type Settings struct {
 	*cfg.Common
 
 	NoteID    int    `help:"The ID of the noteking note to display."`
+	Mode      string `help:"Widget mode: 'note' (default) or 'projects'."`
 	RemoteURL string `help:"Optional override for NOTEKING_REMOTE_URL."`
 }
 
@@ -19,6 +20,7 @@ func NewSettingsFromYAML(name string, ymlConfig *config.Config, globalConfig *co
 	settings := Settings{
 		Common: cfg.NewCommonSettingsFromModule(name, defaultTitle, true, ymlConfig, globalConfig),
 		NoteID: ymlConfig.UInt("noteId", 0),
+		Mode:   ymlConfig.UString("mode", "note"),
 	}
 
 	settings.RemoteURL = ResolveRemoteURL(ymlConfig.UString("remoteUrl", ""))
